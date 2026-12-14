@@ -2,14 +2,14 @@
   "name": "sunheng-sidebar-terminal",
   "displayName": "右栏终端",
   "author": { "name": "sunheng" },
-  "version": "1.1.1",
-  "description": "作者 sunheng。单击右栏图标打开当前工作区的原生终端，需先手动启动随包的本机助手。",
+  "version": "1.2.0",
+  "description": "作者 sunheng。在本机会话中单击右栏，直接打开工作区终端并输入命令。Mac 版请使用随包安装器。",
   "extensions": {
     "pro.mira": {
       "apiVersion": 1,
       "displayName": "Sidebar Terminal",
       "displayNameZh": "右栏终端",
-      "descriptionZh": "在本机会话中从右栏打开原生终端。需手动启动随包附带的本机助手。",
+      "descriptionZh": "单击右栏，在当前工作区打开原生终端。Mac 版请使用随包安装器。",
       "icon": "pro.mira/icon.svg",
       "permissions": [],
       "contributes": {
