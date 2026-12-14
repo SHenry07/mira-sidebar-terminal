@@ -1,3 +1,4 @@
+import {randomUUID} from 'node:crypto';
 import {connect} from '../companion/host.mjs';
 import {key, plugin} from '../companion/terminal.mjs';
 import {installAgent, removeAgent} from './agent.mjs';
@@ -52,6 +53,17 @@ async function pin(host) {
   } finally { await click(menu+'[aria-expanded="true"]').catch(()=>{}); }
 }
 
+async function verifyAgent(host) {
+  const id = randomUUID();
+  await host.call('storage.set',{key:'request',value:{id,at:Date.now(),probe:true}});
+  for (let i = 0; i < 19; i++) {
+    await sleep(250);
+    const {value} = await host.call('storage.get',{key:'result'});
+    if (value?.id === id && value.code === 'ready') return;
+  }
+  throw Error('插件已安装，本机任务没有回应。请到「系统设置 → 通用 → 登录项与扩展」允许 Mira 后台运行，再重试。');
+}
+
 async function setup() {
   if (process.argv[2] === 'remove') {
     await removeAgent();
@@ -61,14 +73,16 @@ async function setup() {
   if (process.argv[2] !== 'install') throw Error('请双击安装器。');
   const host = await connect(port,()=>{}).catch(()=>{throw Error('请先打开本机 Mira，再运行安装器。');});
   try {
-    await host.shell('interact',{action:'ui',command:'workspace.state'}).catch(()=>{
-      throw Error('请在 Mira 本机主窗口切到「会话」页后重试。');
+    await host.shell('interact',{action:'ui',command:'ui.state'}).catch(()=>{
+      throw Error('请打开 Mira 本机主窗口再重试，消息页和会话页均可。');
     });
     await installPage(host);
     await installAgent(port);
+    await verifyAgent(host);
+    console.log('本机按需任务连接验证通过。');
     const pinned = await pin(host).catch(()=>false);
     console.log(pinned ? '已安装并钉到右栏。' : '已安装。请在右栏「工具箱」将「终端」钉到右栏。');
-    console.log('可以关闭本窗口。回到 Mira 会话中，单击右栏终端即可输入命令。');
+    console.log('可以关闭本窗口。在消息或会话页单击右栏「终端」即可。');
   } finally { host.close(); }
 }
 

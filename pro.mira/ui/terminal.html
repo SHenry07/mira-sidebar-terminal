@@ -31,15 +31,29 @@ async function openTerminal() {
   try {
     const me = await space.me();
     if (me.role !== 'owner') {
-      message.textContent = '请切换至本机空间，选中工作区里的会话后再打开终端。';
+      message.textContent = '这里只支持本机空间所有者。请切换到自己的电脑后重试。';
     } else {
       if (typeof space.ui.status === 'function') space.ui.status('终端', '打开本机工作区终端').catch(() => {});
       const id = Array.from(crypto.getRandomValues(new Uint8Array(16)),
         x => x.toString(16).padStart(2, '0')).join('');
       await space.storage.set('request', { id, at: Date.now() });
-      // On success Mira closes this tab before the fallback appears.
-      await new Promise(resolve => setTimeout(resolve, 2900));
-      message.textContent = '请在本机「会话」页选中工作区，再点右栏「终端」。首次使用或升级时，请在解压目录双击「安装右栏终端.command」。';
+      const hints = {
+        permission:'当前空间未开放终端权限。',
+        full:'窗格已满，请先关闭一个不用的窗格再重试。',
+        context:'请在前台的本机窗口重试，并确认插件已在当前项目启用。若同时打开了不同项目的文件，请先收起文件窗格。',
+        window:'当前窗口无法打开终端。请切换到本机主窗口，再点重试。',
+        owner:'只支持本机空间所有者。'
+      };
+      message.textContent = '本机任务未响应。仅从 GitHub 添加插件不会安装本机任务。请解压完整安装包，双击「安装右栏终端.command」，看到「连接验证通过」再重试。';
+      // The launcher normally closes before this first read.
+      for (let i = 0; i < 12; i++) {
+        await new Promise(resolve => setTimeout(resolve, 450));
+        const result = await space.storage.get('result');
+        if (result?.id === id && hints[result.code]) {
+          message.textContent = hints[result.code];
+          break;
+        }
+      }
     }
   } catch {
     message.textContent = '请检查本机插件是否已启用，或重新安装后再试。';
