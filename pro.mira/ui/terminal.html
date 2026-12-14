@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>右栏终端</title>
+<style>
+* { box-sizing:border-box }
+body { margin:0; background:var(--background,#fff); color:var(--foreground,#1b232b); font:14px/1.6 var(--font-sans,system-ui); }
+main { max-width:435px; margin:clamp(16px,12vh,104px) auto 0; padding:0 24px 24px; }
+header { display:flex; align-items:center; gap:12px }
+img { width:38px; height:38px }
+h1 { margin:0; font-size:17px; font-weight:600 }
+small,p,ol { color:var(--muted-foreground,#66717b) }
+small { font-size:12px }
+p { margin:12px 0 }
+ol { margin:12px 0 18px; padding-left:20px; }
+li { margin-bottom:7px }
+code, kbd { font: 12px/1.5 ui-monospace,monospace; color:var(--foreground); overflow-wrap:anywhere }
+button { border:0; background:var(--foreground,#172235); color:var(--background,#fff); font:inherit; font-weight:500; padding:6px 14px; border-radius:7px; cursor:pointer }
+button:hover { opacity:.86 }
+button:focus-visible { outline:2px solid #1aa58a; outline-offset:3px }
+hr { border:0; height:1px; background:var(--border,#ddd); margin:20px 0 }
+kbd { display:inline-block; padding:1px 5px; border:1px solid var(--border,#ddd); border-radius:4px }
+</style>
+<main>
+  <header><img src="../icon.svg" alt=""><div><h1>右栏终端</h1><small>sunheng</small></div></header>
+  <p id="status" role="status">正在连接本机助手…</p>
+  <section hidden id="setup">
+    <ol>
+      <li>先在本机「会话」页选中工作区。</li>
+      <li>在解压目录里双击 <code>启动终端助手.command</code>（Mac），或在系统终端里运行 <code>node companion/start.mjs</code>。</li>
+      <li>保持助手窗口打开，回到这里重试。需要 Node.js 22.4 或更高版本。</li>
+    </ol>
+    <button id="retry" type="button">打开工作区终端</button>
+    <hr>
+    <small>也可以回到会话窗格，按 <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>&#96;</kbd> 新开终端。</small>
+  </section>
+</main>
+<script>
+const statusLine = document.getElementById('status');
+const setup = document.getElementById('setup');
+const retry = document.getElementById('retry');
+let busy = false;
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+async function start() {
+  if (busy) return;
+  busy = true;
+  setup.hidden = true;
+  statusLine.textContent = '正在连接本机助手…';
+  try {
+    const me = await space.me();
+    if (me.role !== 'owner') {
+      statusLine.textContent = '仅支持在自己的电脑上使用，请切换到本机空间。';
+      return;
+    }
+    if (typeof space.ui.status === 'function') space.ui.status('终端', '打开本机工作区终端').catch(() => {});
+    const id = Array.from(crypto.getRandomValues(new Uint8Array(16)),
+      x => x.toString(16).padStart(2, '0')).join('');
+    await space.storage.set('request', { id, at: Date.now() });
+    // The foreground helper dismisses only this launcher's tab on success.
+    // No background retries or replay of the request.
+    await sleep(2700);
+    statusLine.textContent = '终端尚未打开。请检查本机助手和当前工作区。';
+  } catch {
+    statusLine.textContent = '连接失败，请确认插件已启用，并在本机会话中重试。';
+  } finally {
+    busy = false;
+  }
+  setup.hidden = false;
+}
+retry.addEventListener('click', start);
+start();
+</script>
+</html>
